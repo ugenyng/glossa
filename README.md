@@ -126,6 +126,10 @@ The tests use a local fake server, a private clipboard and a temporary Keychain 
 | `tests/` | Automatic tests |
 | `assets/`, `docs/images/` | Logo, icon, banner and screenshots |
 
+## History
+
+Glossa has been in development since November 2026. The public repository starts from a clean copy made in December 2026, so earlier commits are not here.
+
 ## License
 
 [MIT](LICENSE) © 2026 [Yevhenii Zubov](https://lucianforseti.vercel.app)
