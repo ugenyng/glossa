@@ -1,0 +1,22 @@
+[project]
+name = "glossa"
+description = "A macOS menu-bar translator that puts the reply back where you were typing"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Yevhenii Zubov" }]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://lucianforseti.vercel.app"
+Repository = "https://github.com/ugenyng/glossa"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

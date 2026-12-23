@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Glossa</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<style>
+:root{--bg:#1c1c1e;--panel:#232325;--line:rgba(255,255,255,.08);--txt:#ececec;--dim:#8e8e93;--blue:#0a84ff;--green:#30d158;--chip:#2c2c2e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;overflow:hidden;-webkit-user-select:none}
+body{display:flex;flex-direction:column}
+.head{height:30px;display:flex;align-items:center;gap:10px;padding:0 16px 0 78px;border-bottom:1px solid var(--line)}
+.head .logo{width:20px;height:20px;display:block}
+.head .name{font-weight:600;color:#cfcfd4}
+.head .sp{flex:1}
+.icon-btn{background:none;border:0;color:var(--dim);cursor:pointer;padding:6px;border-radius:7px;display:grid;place-items:center}
+.icon-btn:hover{background:var(--chip);color:var(--txt)}
+textarea,input{font:inherit;color:var(--txt);background:none;border:0;outline:none;resize:none;width:100%;-webkit-user-select:text}
+#src{flex:0 0 150px;padding:16px 20px;font-size:17px;line-height:1.45;caret-color:#ff9f0a}
+#src::placeholder,#refine::placeholder{color:#5c5c61}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.seg{display:flex;background:var(--chip);border-radius:11px;padding:3px;gap:2px}
+.seg button{background:none;border:0;color:var(--dim);width:34px;height:28px;border-radius:8px;cursor:pointer;display:grid;place-items:center;transition:.15s}
+.seg button.on{background:#3a3a3c;color:#fff}
+select{appearance:none;-webkit-appearance:none;background:var(--chip);color:#b8b8bd;border:0;border-radius:11px;height:34px;padding:0 30px 0 14px;font:inherit;font-size:14px;cursor:pointer;outline:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238e8e93' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.go{margin-left:auto;background:var(--blue);color:#fff;border:0;border-radius:11px;height:34px;padding:0 16px;font:inherit;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:filter .15s}
+.go:hover{filter:brightness(1.1)}.go:disabled{opacity:.6}
+.go,.link,.icon-btn,.seg button,select{outline-offset:2px}
+button:focus-visible,select:focus-visible,#settings input:focus-visible{outline:2px solid var(--blue)}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite;display:none}
+.busy .spin{display:block}.busy .kbd{display:none}
+@keyframes r{to{transform:rotate(360deg)}}
+.res{flex:1;display:flex;flex-direction:column;min-height:0;opacity:0;transition:opacity .2s}
+.res.show{opacity:1}
+.res-head{display:flex;align-items:center;gap:6px;padding:12px 16px 4px 20px}
+.res-head .lbl{color:var(--green);font-weight:600}
+.res-head .ms{color:#5c5c61;font-size:12px;margin-left:6px}
+.res-head .sp{flex:1}
+.link{background:none;border:0;color:#64aaff;font:inherit;font-size:14px;cursor:pointer;padding:5px 8px;border-radius:7px;display:flex;align-items:center;gap:5px}
+.link:hover{background:var(--chip)}
+#out{flex:1;overflow:auto;padding:6px 20px 14px;font-size:17px;line-height:1.45;white-space:pre-wrap;-webkit-user-select:text}
+#out.err{color:#ff6961;font-size:14px}
+.refine{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:12px 16px 12px 20px}
+.refine input{font-size:14px}
+.refine .k{color:#5c5c61}
+.toast{position:fixed;left:50%;bottom:62px;transform:translateX(-50%) translateY(10px);background:#3a3a3c;padding:7px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+#settings{position:fixed;inset:30px 0 0 0;background:var(--bg);padding:18px 20px;display:none;flex-direction:column;gap:16px;overflow:auto}
+#settings.show{display:flex}
+#settings label{display:flex;flex-direction:column;gap:7px;color:var(--dim);font-size:13px}
+#settings input{background:var(--chip);border-radius:10px;height:36px;padding:0 12px;font-size:14px}
+#settings select{width:100%}
+.hk{display:grid;grid-template-columns:1fr auto;gap:8px 16px;font-size:14px;color:#c7c7cc;background:var(--panel);border-radius:12px;padding:12px 14px}
+.hk kbd{font:inherit;color:var(--dim)}
+.save{align-self:flex-start;margin-left:0;flex-shrink:0}
+.hint{color:var(--dim);font-size:12px;line-height:1.45}
+.perm{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;font-size:14px;color:#c7c7cc;background:var(--panel);border-radius:12px;padding:12px 14px}
+.perm small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.perm button{background:#3a3a3c;color:#fff;border:0;border-radius:8px;height:28px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+.perm button:disabled{background:none;color:var(--green);cursor:default;padding:0 4px}
+</style></head>
+<body>
+<div class="head">
+  <svg xmlns="http://www.w3.org/2000/svg" class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg-bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2f8bff"/><stop offset="1" stop-color="#0a4be8"/></linearGradient><path id="lg-quote" d="M0 -84A84 84 0 0 1 84 0C84 92 36 158 -50 186C-66 190 -74 172 -62 160C-34 134 -20 110 -16 82A84 84 0 0 1 0 -84Z"/></defs><path fill="url(#lg-bg)" d="M512.0 256.0L511.9 322.9L511.8 344.2L511.4 359.7L511.0 372.3L510.4 383.1L509.7 392.6L508.9 401.1L508.0 408.9L506.9 416.0L505.7 422.7L504.4 428.9L502.9 434.6L501.3 440.1L499.6 445.2L497.7 450.0L495.7 454.6L493.5 458.9L491.2 463.0L488.7 466.9L486.1 470.5L483.3 474.0L480.4 477.3L477.3 480.4L474.0 483.3L470.5 486.1L466.9 488.7L463.0 491.2L458.9 493.5L454.6 495.7L450.0 497.7L445.2 499.6L440.1 501.3L434.6 502.9L428.9 504.4L422.7 505.7L416.0 506.9L408.9 508.0L401.1 508.9L392.6 509.7L383.1 510.4L372.3 511.0L359.7 511.4L344.2 511.8L322.9 511.9L256.0 512.0L189.1 511.9L167.8 511.8L152.3 511.4L139.7 511.0L128.9 510.4L119.4 509.7L110.9 508.9L103.1 508.0L96.0 506.9L89.3 505.7L83.1 504.4L77.4 502.9L71.9 501.3L66.8 499.6L62.0 497.7L57.4 495.7L53.1 493.5L49.0 491.2L45.1 488.7L41.5 486.1L38.0 483.3L34.7 480.4L31.6 477.3L28.7 474.0L25.9 470.5L23.3 466.9L20.8 463.0L18.5 458.9L16.3 454.6L14.3 450.0L12.4 445.2L10.7 440.1L9.1 434.6L7.6 428.9L6.3 422.7L5.1 416.0L4.0 408.9L3.1 401.1L2.3 392.6L1.6 383.1L1.0 372.3L0.6 359.7L0.2 344.2L0.1 322.9L0.0 256.0L0.1 189.1L0.2 167.8L0.6 152.3L1.0 139.7L1.6 128.9L2.3 119.4L3.1 110.9L4.0 103.1L5.1 96.0L6.3 89.3L7.6 83.1L9.1 77.4L10.7 71.9L12.4 66.8L14.3 62.0L16.3 57.4L18.5 53.1L20.8 49.0L23.3 45.1L25.9 41.5L28.7 38.0L31.6 34.7L34.7 31.6L38.0 28.7L41.5 25.9L45.1 23.3L49.0 20.8L53.1 18.5L57.4 16.3L62.0 14.3L66.8 12.4L71.9 10.7L77.4 9.1L83.1 7.6L89.3 6.3L96.0 5.1L103.1 4.0L110.9 3.1L119.4 2.3L128.9 1.6L139.7 1.0L152.3 0.6L167.8 0.2L189.1 0.1L256.0 0.0L322.9 0.1L344.2 0.2L359.7 0.6L372.3 1.0L383.1 1.6L392.6 2.3L401.1 3.1L408.9 4.0L416.0 5.1L422.7 6.3L428.9 7.6L434.6 9.1L440.1 10.7L445.2 12.4L450.0 14.3L454.6 16.3L458.9 18.5L463.0 20.8L466.9 23.3L470.5 25.9L474.0 28.7L477.3 31.6L480.4 34.7L483.3 38.0L486.1 41.5L488.7 45.1L491.2 49.0L493.5 53.1L495.7 57.4L497.7 62.0L499.6 66.8L501.3 71.9L502.9 77.4L504.4 83.1L505.7 89.3L506.9 96.0L508.0 103.1L508.9 110.9L509.7 119.4L510.4 128.9L511.0 139.7L511.4 152.3L511.8 167.8L511.9 189.1L512.0 256.0Z"/><use href="#lg-quote" x="158" y="206" fill="#8fe3ff"/><use href="#lg-quote" x="342" y="206" fill="#fff"/></svg><div class="name">Glossa</div><div class="sp"></div>
+  <button class="icon-btn" id="gear" title="Settings (⌘,)" aria-label="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+
+<textarea id="src" placeholder="Type or paste text, then press ↵" aria-label="Text" autofocus></textarea>
+
+<div class="bar">
+  <div class="seg">
+    <button id="m-check" title="Check grammar (⌘3)" aria-label="Check grammar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l2 2 4-4M7 16h6"/></svg></button>
+    <button id="m-translate" class="on" title="Translate (⌘2)" aria-label="Translate"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h9M8.5 3v2M11 5c-1 4-4 7-7 8M6 9c1.5 2 3.5 3.5 6 4.5"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg></button>
+  </div>
+  <select id="model" aria-label="Model">
+    <option value="fast">Gemini Flash-Lite · Fast</option>
+    <option value="smart">Gemini Flash · More accurate</option>
+  </select>
+  <button class="go" id="go"><span id="go-txt">Translate</span><span class="kbd">↵</span><div class="spin"></div></button>
+</div>
+
+<div class="res" id="res">
+  <div class="res-head">
+    <span class="lbl" id="lbl">Translation</span><span class="ms" id="ms"></span><div class="sp"></div>
+    <button class="icon-btn" id="copy" title="Copy (⇧⌘C)" aria-label="Copy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+    <button class="link" id="replace" title="Put it back where you were typing (↵)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5 9-10"/></svg>Replace</button>
+  </div>
+  <div id="out"></div>
+  <div class="refine">
+    <input id="refine" placeholder="Adjust the tone or wording, e.g. “shorter” or “friendlier”" aria-label="Adjust the result">
+    <span class="k">↵</span>
+  </div>
+</div>
+
+<div id="settings">
+  <label>Google Gemini API key
+    <input id="s-key" type="password" autocomplete="off" spellcheck="false">
+    <span class="hint">Get your own key at aistudio.google.com/apikey. It is kept in the macOS Keychain. The text you translate goes to Google.</span></label>
+  <div class="perm">
+    <span>Input Monitoring<small>for global hotkeys</small></span><button id="p-listen">Allow…</button>
+    <span>Accessibility<small>to copy the selection and paste the reply</small></span><button id="p-post">Allow…</button>
+  </div>
+  <label>English tone
+    <select id="s-tone">
+      <option value="live">Live, like a native types in chat</option>
+      <option value="casual">Casual</option>
+      <option value="neutral">Neutral</option>
+      <option value="friendly">Friendly</option>
+      <option value="formal">Formal</option>
+      <option value="business">Business</option>
+    </select></label>
+  <label>Direction
+    <select id="s-direction">
+      <option value="auto">Russian, Ukrainian → English · other → Russian</option>
+      <option value="en">Always into English</option>
+    </select></label>
+  <label>Double ⌘C translates into
+    <select id="s-double_copy">
+      <option value="en">The direction chosen above</option>
+      <option value="uk">Ukrainian, from any language</option>
+    </select></label>
+  <label>Selection hotkeys
+    <select id="s-selection">
+      <option value="window">Show the result in the window first</option>
+      <option value="replace">Replace the selected text right away</option>
+    </select></label>
+  <label>Recent translations
+    <select id="s-history">
+      <option value="on">Keep the last 30 on this Mac</option>
+      <option value="off">Do not keep them</option>
+    </select></label>
+  <div class="hk">
+    <span>Translate the selection and copy the result</span><kbd>⌘C ⌘C</kbd>
+    <span>Open the window</span><kbd>⌃⌥Space</kbd>
+    <span>Translate the selection</span><kbd>⌃⌥T</kbd>
+    <span>Check the selection</span><kbd>⌃⌥G</kbd>
+    <span>Translate the clipboard</span><kbd>⇧⌘1 or ⌃⌥R</kbd>
+    <span>Check the clipboard</span><kbd>⇧⌘2</kbd>
+    <span>Translate / Replace</span><kbd>↵ / ⌘↵</kbd>
+    <span>Hide the window</span><kbd>Esc</kbd>
+  </div>
+  <button class="go save" id="s-save">Save</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const send=m=>window.webkit.messageHandlers.app.postMessage(m);
+const SETTINGS=['tone','direction','double_copy','selection','history'];
+let mode='translate', result='', original='', busy=false, lang=null, autocopy=false;
+let latest=0; // id of the newest request; answers to older ones are dropped
+
+function setMode(m){
+  mode=m;
+  $('m-translate').classList.toggle('on',m==='translate');
+  $('m-check').classList.toggle('on',m==='check');
+  $('go-txt').textContent=m==='translate'?'Translate':'Check';
+  $('lbl').textContent=m==='translate'?(lang==='uk'?'Translation · Ukrainian':'Translation'):'Corrected';
+}
+function setBusy(b){busy=b;$('go').classList.toggle('busy',b);$('go').disabled=b}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
+function show(text,isError){
+  const o=$('out'); o.classList.toggle('err',!!isError); o.textContent=text; o.scrollTop=0;
+  $('ms').textContent=''; $('res').classList.add('show');
+  $('lbl').style.visibility=$('copy').style.visibility=$('replace').style.visibility=isError?'hidden':'visible';
+  $('refine').disabled=!!isError;
+}
+function reset(){ result=''; original=''; $('res').classList.remove('show'); $('refine').value=''; $('refine').disabled=true; }
+function ask(m){ setBusy(true); send({...m,id:++latest,mode,text:original,lang}); }
+function run(){
+  const text=$('src').value.trim(); if(!text||busy) return;
+  reset(); original=text; ask({cmd:'run'});
+}
+function refine(){
+  const instruction=$('refine').value.trim(); if(!instruction||!result||busy) return;
+  ask({cmd:'refine',result,instruction});
+}
+function switchMode(m){ if(busy) return; if(m!==mode){ reset(); lang=null; } setMode(m); $('src').focus(); }
+function toggleSettings(on){ $('settings').classList.toggle('show',on); }
+
+window.app={
+  open(s){ // {mode,text,auto,autocopy,canReplace,lang,result,error}
+    toggleSettings(false);
+    const fresh=s.text!==undefined;
+    if(fresh){ latest++; setBusy(false); reset(); $('src').value=s.text; lang=s.lang||null; autocopy=!!s.autocopy; }
+    else if(s.mode!==mode&&!busy){ reset(); lang=null; }
+    if(fresh||!busy) setMode(s.mode);
+    $('replace').style.display=s.canReplace?'flex':'none';
+    $('src').focus();
+    if(s.result!==undefined){ original=s.text.trim(); result=s.result; show(result); }
+    else if(s.error) show(s.error,true);
+    else if(s.auto) run();
+  },
+  result(r){
+    if(r.id!==latest) return;
+    setBusy(false); result=r.text; show(r.text);
+    $('ms').textContent=r.seconds.toFixed(1)+' s'; $('refine').value='';
+    if(autocopy){ autocopy=false; send({cmd:'copy',text:result}); toast('Copied'); }
+  },
+  error(r){
+    if(r.id!==latest) return;
+    setBusy(false);
+    if(result){ toast(r.text); } else show(r.text,true); // a failed edit keeps the current version
+  },
+  settings(s){
+    for(const n of SETTINGS) $('s-'+n).value=s[n];
+    $('model').value=s.model;
+    $('s-key').placeholder=s.hasKey?'Saved. Leave empty to keep it':'Paste your key';
+  },
+  permissions(p){
+    for(const n of ['listen','post']){ $('p-'+n).disabled=p[n]; $('p-'+n).textContent=p[n]?'Allowed':'Allow…'; }
+  },
+  showSettings(){ toggleSettings(true); $('s-key').focus(); },
+  toast
+};
+
+$('m-translate').onclick=()=>switchMode('translate');
+$('m-check').onclick=()=>switchMode('check');
+$('go').onclick=run;
+$('copy').onclick=()=>{ if(result){send({cmd:'copy',text:result});toast('Copied')} };
+$('replace').onclick=()=>{ if(result) send({cmd:'replace',text:result}) };
+$('gear').onclick=()=>toggleSettings();
+$('model').onchange=()=>send({cmd:'settings',model:$('model').value});
+$('p-listen').onclick=()=>send({cmd:'permission',which:'listen'});
+$('p-post').onclick=()=>send({cmd:'permission',which:'post'});
+function save(){
+  const m={cmd:'settings',key:$('s-key').value.trim()};
+  for(const n of SETTINGS) m[n]=$('s-'+n).value;
+  send(m); $('s-key').value=''; toggleSettings(false); $('src').focus(); toast('Saved');
+}
+$('s-save').onclick=save;
+$('s-key').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save()} });
+const canReplace=()=>result&&!busy&&$('replace').style.display!=='none';
+$('src').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.metaKey&&!e.isComposing){e.preventDefault();
+  if(canReplace()&&$('src').value.trim()===original) $('replace').click(); else run()} });
+$('refine').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.metaKey&&!e.isComposing){e.preventDefault();refine()} });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ if($('settings').classList.contains('show')) toggleSettings(false); else send({cmd:'hide'}); }
+  else if(!e.metaKey) return;
+  else if(e.key==='Enter'){ e.preventDefault(); if(canReplace()) $('replace').click(); }
+  else if(e.code==='Digit2'&&!e.shiftKey){ e.preventDefault(); switchMode('translate') }
+  else if(e.code==='Digit3'&&!e.shiftKey){ e.preventDefault(); switchMode('check') }
+  else if(e.code==='Comma'){ e.preventDefault(); toggleSettings() }
+  else if(e.shiftKey&&e.code==='KeyC'){ e.preventDefault(); $('copy').click() }
+});
+send({cmd:'ready'});
+</script>
+</body></html>
